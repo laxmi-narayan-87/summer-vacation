@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Garmi Ki Chhutti — 90s Summer Afternoon</title>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Initial Painterly Loading Screen (inspired by Summer Afternoon) -->
+    <div id="loader" aria-live="polite">
+      <div class="loader-card">
+        <div class="loader-era">MAY – JUNE · 1995</div>
+        <h1 class="loader-title">Garmi Ki Chhutti</h1>
+        <p class="loader-subtitle">4:30 PM · Nana's Village After School</p>
+        <div class="loader-ring">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <circle class="ring-track" cx="24" cy="24" r="19" />
+            <circle id="loader-arc" class="ring-arc" cx="24" cy="24" r="19" />
+          </svg>
+        </div>
+        <div id="loader-status" class="loader-status">Baking sunlit mud &amp; mango shade… 0%</div>
+      </div>
+    </div>
+
+    <!-- Brushstroke Transition Wipe -->
+    <div id="wipe" aria-hidden="true"></div>
+
+    <!-- Minimal Tilted HUD -->
+    <div id="hud" class="hud-hidden">
+      <nav class="hud-top-right" aria-label="Controls and Status">
+        <button id="btn-sound" class="tilted-card icon-btn" title="Toggle Summer Audio (M)" aria-label="Toggle Sound">
+          <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="22" y1="9" x2="16" y2="15" />
+            <line x1="16" y1="9" x2="22" y2="15" />
+          </svg>
+          <svg id="icon-sound-on" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+        </button>
+
+        <button id="btn-color" class="tilted-card icon-btn" title="Cycle Outfit Color" aria-label="Change Outfit Color">
+          <span id="color-swatch" class="color-swatch"></span>
+        </button>
+
+        <button id="btn-quality" class="tilted-card icon-btn" title="Toggle Graphics Quality (High / Balanced)" aria-label="Graphics Quality">
+          <span id="quality-label" class="quality-badge">HD</span>
+        </button>
+
+        <button id="btn-info" class="tilted-card icon-btn" title="Village Map & Controls" aria-label="Info and Controls">
+          <span class="info-glyph">i</span>
+        </button>
+
+        <div id="secrets-counter" class="secrets-counter" title="90s Summer Secrets Discovered">0/5</div>
+        <div id="zone-pill" class="zone-pill">Nana's Aangan</div>
+      </nav>
+
+      <!-- Bottom Interaction Prompt -->
+      <div id="interact-prompt" class="interact-prompt hidden">
+        <span class="prompt-key">E</span>
+        <span id="interact-label">Play Kanche</span>
+      </div>
+
+      <!-- Active Playable Overlay -->
+      <div id="playable-hud" class="playable-hud hidden">
+        <div class="playable-header">
+          <div>
+            <div id="playable-title" class="playable-title">Kanche</div>
+            <div id="playable-hint" class="playable-hint">Drag back to aim &amp; release to flick</div>
+          </div>
+          <button id="btn-exit-playable" class="tilted-card exit-btn" title="Return to Village (Esc)">Exit</button>
+        </div>
+        <div id="playable-stats" class="playable-stats"></div>
+        <div id="playable-meter-wrap" class="playable-meter-wrap hidden">
+          <div id="playable-meter-bar" class="playable-meter-bar"></div>
+          <div id="playable-meter-zone" class="playable-meter-zone"></div>
+          <div id="playable-meter-cursor" class="playable-meter-cursor"></div>
+        </div>
+        <button id="btn-playable-action" class="tilted-card action-btn hidden">Flick / Strike (Space)</button>
+      </div>
+
+      <!-- Crosshair for Gulel Aim -->
+      <div id="gulel-crosshair" class="gulel-crosshair hidden" aria-hidden="true">
+        <div class="crosshair-ring"></div>
+        <div class="crosshair-dot"></div>
+      </div>
+
+      <!-- Toast Feedback -->
+      <div id="toast" class="toast hidden" role="status"></div>
+
+      <!-- Info / Village Diary Modal -->
+      <div id="info-modal" class="info-modal hidden" role="dialog" aria-modal="true" aria-labelledby="info-heading">
+        <div class="info-card">
+          <button id="btn-close-info" class="tilted-card close-btn" aria-label="Close">×</button>
+          <div class="info-era">SUMMER VACATION · 1995</div>
+          <h2 id="info-heading">Garmi Ki Chhutti</h2>
+          <p class="info-lead">
+            A 1990s Indian village afternoon after school exams—golden 4:30 PM sun, neem &amp; banyan shade,
+            handpumps, mango orchards, and street games.
+          </p>
+          <div class="info-grid">
+            <div>
+              <h3>Controls</h3>
+              <ul>
+                <li><strong>WASD / Arrows</strong> or <strong>Drag</strong>: Run &amp; steer</li>
+                <li><strong>Space</strong>: Jump (or Strike in Gilli-Danda)</li>
+                <li><strong>E / Tap Prompt</strong>: Start playable game / Collect</li>
+                <li><strong>Esc</strong>: Exit active playable</li>
+              </ul>
+            </div>
+            <div>
+              <h3>v1 Playables &amp; Secrets</h3>
+              <ul>
+                <li><strong>Kanche (Marbles)</strong>: Bargad Chowk <em>chabutra</em></li>
+                <li><strong>Gilli-Danda</strong>: Dusty clearing near Bargad</li>
+                <li><strong>Gulel &amp; Kairi</strong>: Aam ka Bagicha orchard</li>
+                <li><strong>5 Secrets</strong>: Hidden 90s nostalgia items</li>
+              </ul>
+            </div>
+          </div>
+          <div id="info-progress" class="info-progress"></div>
+          <p class="info-v2">
+            <strong>v2+ Anchors Placed:</strong> Rooftop <em>Patang</em>, <em>Atlas</em> Cycle &amp; Tyre Roll,
+            <em>Chabakal</em> Handpump &amp; Kulfi Cart, Transistor Radio &amp; Doordarshan Antenna.
+          </p>
+        </div>
+      </div>
+
+      <!-- Mobile Touch Controls (auto-shown on touch devices) -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div id="touch-jump" class="tilted-card touch-btn">JUMP</div>
+        <div id="touch-action" class="tilted-card touch-btn hidden">PLAY</div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
