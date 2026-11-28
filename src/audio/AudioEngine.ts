@@ -182,6 +182,68 @@ export class AudioEngine {
     });
   }
 
+  public playCycleBell(): void {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    const t = this.ctx.currentTime;
+    [0, 0.08].forEach((offset) => {
+      if (!this.ctx || !this.masterGain) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1680, t + offset);
+      gain.gain.setValueAtTime(0.18, t + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.14);
+      osc.connect(gain).connect(this.masterGain);
+      osc.start(t + offset);
+      osc.stop(t + offset + 0.15);
+    });
+  }
+
+  public playWaterSplash(): void {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(280, t);
+    osc.frequency.exponentialRampToValueAtTime(640, t + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(180, t + 0.22);
+    gain.gain.setValueAtTime(0.2, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    osc.connect(gain).connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.25);
+  }
+
+  public playKiteSnap(): void {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(620, t);
+    osc.frequency.exponentialRampToValueAtTime(140, t + 0.16);
+    gain.gain.setValueAtTime(0.2, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+    osc.connect(gain).connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.18);
+  }
+
+  public playRadioTune(locked: boolean): void {
+    if (this.muted || !this.ctx || !this.masterGain) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = locked ? 'sine' : 'square';
+    osc.frequency.setValueAtTime(locked ? 587.33 : 220 + Math.random() * 140, t);
+    gain.gain.setValueAtTime(locked ? 0.14 : 0.04, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + (locked ? 0.28 : 0.06));
+    osc.connect(gain).connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + (locked ? 0.3 : 0.07));
+  }
+
   public dispose(): void {
     if (this.ctx) {
       void this.ctx.close();

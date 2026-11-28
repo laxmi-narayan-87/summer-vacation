@@ -3,10 +3,14 @@ import { AudioEngine } from '../audio/AudioEngine';
 import { AmbientLife } from '../entities/AmbientLife';
 import { OUTFIT_PALETTES, PlayerCharacter } from '../entities/PlayerCharacter';
 import { BVHCollider } from '../physics/BVHCollider';
+import { AtlasCyclePlayable } from '../playables/AtlasCyclePlayable';
 import { GilliDandaPlayable } from '../playables/GilliDandaPlayable';
 import { GulelMangoPlayable } from '../playables/GulelMangoPlayable';
+import { HandpumpPlayable } from '../playables/HandpumpPlayable';
 import { KanchePlayable } from '../playables/KanchePlayable';
+import { PatangPlayable } from '../playables/PatangPlayable';
 import { PlayableManager } from '../playables/PlayableManager';
+import { TransistorPlayable } from '../playables/TransistorPlayable';
 import type { PlayableContext } from '../playables/types';
 import { createProceduralPBRCatalog, type PBRCatalog } from '../procedural/PBRFactory';
 import { createSkyAndLighting, type SkyLightingRig } from '../procedural/SkyAndLighting';
@@ -125,10 +129,14 @@ export class GameApp {
 
     this.ambientLife = new AmbientLife(this.scene);
 
-    // Register v1 playables & v2+ anchors
+    // Register v1 & v2 playables
     this.playableManager.registerActivity(new KanchePlayable(this.pbr, this.scene));
     this.playableManager.registerActivity(new GilliDandaPlayable(this.pbr, this.scene));
     this.playableManager.registerActivity(new GulelMangoPlayable(this.world, this.scene));
+    this.playableManager.registerActivity(new PatangPlayable(this.scene));
+    this.playableManager.registerActivity(new AtlasCyclePlayable(this.scene));
+    this.playableManager.registerActivity(new HandpumpPlayable(this.scene));
+    this.playableManager.registerActivity(new TransistorPlayable(this.scene));
     for (const anchor of this.world.futureAnchors) {
       this.playableManager.registerFutureAnchor(anchor);
     }
@@ -186,7 +194,8 @@ export class GameApp {
       } else {
         this.playableManager.update(rawDt, this.elapsed, ctx);
       }
-      if (this.player) this.player.root.visible = this.playableManager.getActiveActivity()?.id !== 'gulel-mango';
+      const activeId = this.playableManager.getActiveActivity()?.id;
+      if (this.player) this.player.root.visible = activeId !== 'gulel-mango' && activeId !== 'atlas-cycle';
     } else {
       if (this.player) this.player.root.visible = true;
       this.accumulator += rawDt;

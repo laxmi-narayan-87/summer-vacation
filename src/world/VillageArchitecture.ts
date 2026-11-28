@@ -1136,42 +1136,9 @@ export function buildVillageWorld(
   });
 
   // =====================================================================
-  // 7. PRE-PLACED v2+ FUTURE PLAYABLE ANCHORS
+  // 7. PRE-PLACED FUTURE PLAYABLE ANCHORS (v2 anchors are now active!)
   // =====================================================================
-  const futureAnchors: FuturePlayableAnchor[] = [
-    {
-      id: 'patang',
-      name: 'Patang (Kite Flying)',
-      versionTag: 'v2',
-      anchor: new THREE.Vector3(6.9, baseY + 0.5, 10.2),
-      radius: 2.3,
-      teaserToast: 'Patang (Kite Flying) from Nana’s chhat arrives in v2!'
-    },
-    {
-      id: 'atlas-cycle',
-      name: 'Atlas Cycle & Tyre Roll',
-      versionTag: 'v2',
-      anchor: new THREE.Vector3(4.8, cycY, 7.2),
-      radius: 2.2,
-      teaserToast: 'Atlas Cycle & Tyre-Stick riding arrives in v2!'
-    },
-    {
-      id: 'chabakal-handpump',
-      name: 'Chabakal Handpump & Kulfi Cart',
-      versionTag: 'v2',
-      anchor: new THREE.Vector3(-6.2, pumpY, 3.4),
-      radius: 2.2,
-      teaserToast: 'Chabakal cool-down splash & Kulfi cart arrive in v2!'
-    },
-    {
-      id: 'transistor-90s',
-      name: '90s Transistor & TV Antenna',
-      versionTag: 'v2',
-      anchor: new THREE.Vector3(2.8, baseY + 0.5, 9.55),
-      radius: 2.0,
-      teaserToast: 'Tuning Vividh Bharati & Doordarshan antenna arrives in v2!'
-    }
-  ];
+  const futureAnchors: FuturePlayableAnchor[] = [];
 
   return {
     colliderGeometries,

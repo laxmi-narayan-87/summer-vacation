@@ -104,11 +104,16 @@ export class HUD {
     this.iconSoundOff.classList.toggle('hidden', !snap.muted);
     this.iconSoundOn.classList.toggle('hidden', snap.muted);
 
+    const cycleTxt = snap.cycleBestSec > 0 ? `${snap.cycleBestSec}s` : '—';
     this.infoProgress.textContent =
       `Secrets: ${snap.secretsFound.length}/5  ·  ` +
       `Kanche Wins: ${snap.kancheWins}  ·  ` +
-      `Best Gilli Shot: ${snap.gilliBestDanda} dandas  ·  ` +
-      `Mangoes Plucked: ${snap.mangoesPlucked}`;
+      `Best Gilli: ${snap.gilliBestDanda} dandas  ·  ` +
+      `Mangoes: ${snap.mangoesPlucked}  ·  ` +
+      `Kites Cut: ${snap.kitesCut}  ·  ` +
+      `Cycle Lap: ${cycleTxt}  ·  ` +
+      `Cool-downs: ${snap.handpumpCooled}  ·  ` +
+      `Radio: ${snap.radioTuned ? 'Tuned' : '—'}`;
   }
 
   public setQuality(quality: GraphicsQuality): void {

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { BVHCollider } from '../src/physics/BVHCollider';
 import { evaluateGilliStrike } from '../src/playables/GilliDandaPlayable';
 import { stepMarblePhysics } from '../src/playables/KanchePlayable';
+import { evaluatePatangPench } from '../src/playables/PatangPlayable';
+import { ProgressionStore } from '../src/state/ProgressionStore';
 import { fbm2D, worleyCrack2D } from '../src/procedural/noise';
 import { getDustRoadMask, getPaddyFieldMask, getTerrainHeight, getZoneName, WATER_LEVEL } from '../src/world/Terrain';
 
@@ -89,5 +91,18 @@ describe('BVH spatial collision & playable physics', () => {
     expect(evaluateGilliStrike(0.71).grade).toBe('PERFECT');
     expect(evaluateGilliStrike(0.5).grade).toBe('GOOD');
     expect(evaluateGilliStrike(0.1).grade).toBe('MISS');
+  });
+
+  it('evaluates Patang pench duel tension and initializes v2 progress defaults', () => {
+    expect(evaluatePatangPench(0.7, true)).toBe('CUT_RIVAL');
+    expect(evaluatePatangPench(0.95, true)).toBe('SNAP_PLAYER');
+    expect(evaluatePatangPench(0.7, false)).toBe('HOLD');
+
+    const store = new ProgressionStore();
+    const snap = store.getSnapshot();
+    expect(snap.kitesCut).toBe(0);
+    expect(snap.cycleBestSec).toBe(0);
+    expect(snap.handpumpCooled).toBe(0);
+    expect(snap.radioTuned).toBe(false);
   });
 });

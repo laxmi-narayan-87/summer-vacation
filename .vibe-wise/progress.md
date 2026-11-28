@@ -1,8 +1,8 @@
 # Learning Progress & Decision Ledger
 
 ## Current Status
-- **Active Task**: `v1.1` Lush Konkan Village Redesign — *Garmi Ki Chhutti* (South/Konkan Indian village, 90s summer)
-- **Active Checkpoint**: `v1.1` **COMPLETE** — 5/5 tests pass, TypeScript compiles, Vite build succeeded (650 kB), preview server running at `http://127.0.0.1:4173/`
+- **Active Task**: `v2` Playables Expansion — *Garmi Ki Chhutti*
+- **Active Checkpoint**: `v2` **COMPLETE** — 6/6 tests pass, TypeScript compiles, Vite build succeeded (`663.97 kB`)
 
 ## Decisions Made
 - 2026-11-27 - **TypeScript + Vite + Three.js**: Lean native WebGL pipeline (`ACESFilmicToneMapping`, `EffectComposer` bloom + horizon heat-haze pass) without React overhead.
@@ -25,5 +25,5 @@
 - **Instanced Mesh Wind Sway**: `InstancedMesh` for coconut fronds and paddy stalks with per-instance `setMatrixAt` + elapsed-time sine offset gives cheap GPU-side wind animation across hundreds of instances.
 
 ## Pending Decisions
-- [ ] Confirm pushing local `v1.1` commit to `https://github.com/laxmi-narayan-87/summer-vacation`
-- [ ] Select next `v2` playable(s) to implement (Patang rooftop kite, Atlas Cycle & Tyre Roll, Chabakal Handpump & Kulfi Cart, Transistor Radio & Doordarshan Antenna props)
+- [x] Implemented all 4 `v2` playables (`PatangPlayable` fixed-camera *pench* duel, `AtlasCyclePlayable` checkpoint loop, `HandpumpPlayable` rhythm splash, `TransistorPlayable` FM dial)
+- [ ] Optional: `v3` polish (multi-player ghost laps, additional village NPCs, or ambient Kulfi cart pathing)

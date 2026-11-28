@@ -3,6 +3,10 @@ export interface ProgressSnapshot {
   kancheWins: number;
   gilliBestDanda: number;
   mangoesPlucked: number;
+  kitesCut: number;
+  cycleBestSec: number;
+  handpumpCooled: number;
+  radioTuned: boolean;
   outfitColorIndex: number;
   muted: boolean;
 }
@@ -14,6 +18,10 @@ const DEFAULT_SNAPSHOT: ProgressSnapshot = {
   kancheWins: 0,
   gilliBestDanda: 0,
   mangoesPlucked: 0,
+  kitesCut: 0,
+  cycleBestSec: 0,
+  handpumpCooled: 0,
+  radioTuned: false,
   outfitColorIndex: 0,
   muted: true
 };
@@ -65,6 +73,33 @@ export class ProgressionStore {
     this.persist();
   }
 
+  public recordKiteCut(): void {
+    this.state.kitesCut += 1;
+    this.persist();
+  }
+
+  public recordCycleLap(seconds: number): boolean {
+    const rounded = Number(seconds.toFixed(1));
+    if (this.state.cycleBestSec === 0 || rounded < this.state.cycleBestSec) {
+      this.state.cycleBestSec = rounded;
+      this.persist();
+      return true;
+    }
+    return false;
+  }
+
+  public recordHandpumpCooled(): void {
+    this.state.handpumpCooled += 1;
+    this.persist();
+  }
+
+  public markRadioTuned(): boolean {
+    if (this.state.radioTuned) return false;
+    this.state.radioTuned = true;
+    this.persist();
+    return true;
+  }
+
   public setOutfitColorIndex(index: number): void {
     this.state.outfitColorIndex = index;
     this.persist();
@@ -86,6 +121,10 @@ export class ProgressionStore {
         kancheWins: typeof parsed.kancheWins === 'number' ? parsed.kancheWins : 0,
         gilliBestDanda: typeof parsed.gilliBestDanda === 'number' ? parsed.gilliBestDanda : 0,
         mangoesPlucked: typeof parsed.mangoesPlucked === 'number' ? parsed.mangoesPlucked : 0,
+        kitesCut: typeof parsed.kitesCut === 'number' ? parsed.kitesCut : 0,
+        cycleBestSec: typeof parsed.cycleBestSec === 'number' ? parsed.cycleBestSec : 0,
+        handpumpCooled: typeof parsed.handpumpCooled === 'number' ? parsed.handpumpCooled : 0,
+        radioTuned: typeof parsed.radioTuned === 'boolean' ? parsed.radioTuned : false,
         outfitColorIndex: typeof parsed.outfitColorIndex === 'number' ? parsed.outfitColorIndex : 0,
         muted: typeof parsed.muted === 'boolean' ? parsed.muted : true
       };
