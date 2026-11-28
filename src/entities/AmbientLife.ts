@@ -3,10 +3,10 @@ import { getTerrainHeight } from '../world/Terrain';
 
 interface VillageKidNPC {
   group: THREE.Group;
-  leftArm: THREE.Mesh;
-  rightArm: THREE.Mesh;
-  leftLeg: THREE.Mesh;
-  rightLeg: THREE.Mesh;
+  leftArm: THREE.Group;
+  rightArm: THREE.Group;
+  leftLeg: THREE.Group;
+  rightLeg: THREE.Group;
   waypoints: THREE.Vector2[];
   targetIdx: number;
   speed: number;
@@ -33,8 +33,8 @@ interface ButterflyAgent {
 }
 
 /**
- * Local offline ambient life: neighborhood village kids jogging between lanes,
- * flocks of crows/koels circling overhead, and fluttering butterflies near pond & orchard.
+ * Local offline ambient life: neighborhood village kids with natural proportions,
+ * flocks of birds overhead, and fluttering butterflies near Kalyani pond & orchard.
  */
 export class AmbientLife {
   private readonly kids: VillageKidNPC[] = [];
@@ -107,7 +107,7 @@ export class AmbientLife {
     const configs = [
       {
         shirt: 0xffe49c,
-        shorts: 0x4b749f,
+        shorts: 0x3b6289,
         speed: 2.3,
         waypoints: [
           new THREE.Vector2(-5.5, -16),
@@ -139,44 +139,74 @@ export class AmbientLife {
       }
     ];
 
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0x875438, roughness: 0.75 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x1d1612, roughness: 0.9 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0x8f5b3d, roughness: 0.72 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x1a1411, roughness: 0.88 });
+    const torsoProfile = [
+      new THREE.Vector2(0.01, 0),
+      new THREE.Vector2(0.13, 0.02),
+      new THREE.Vector2(0.15, 0.32),
+      new THREE.Vector2(0.06, 0.42),
+      new THREE.Vector2(0.01, 0.42)
+    ];
+    const chestGeo = new THREE.LatheGeometry(torsoProfile, 12);
 
     for (const cfg of configs) {
       const g = new THREE.Group();
-      const shirtMat = new THREE.MeshStandardMaterial({ color: cfg.shirt, roughness: 0.86 });
-      const shortsMat = new THREE.MeshStandardMaterial({ color: cfg.shorts, roughness: 0.86 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: cfg.shirt, roughness: 0.84 });
+      const shortsMat = new THREE.MeshStandardMaterial({ color: cfg.shorts, roughness: 0.84 });
 
-      const hips = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.2), shortsMat);
-      hips.position.y = 0.6;
+      const hips = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8), shortsMat);
+      hips.scale.set(1.05, 0.72, 0.78);
+      hips.position.y = 0.62;
       hips.castShadow = true;
-      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.21), shirtMat);
-      chest.position.y = 0.89;
+
+      const chest = new THREE.Mesh(chestGeo, shirtMat);
+      chest.scale.set(1.12, 1, 0.76);
+      chest.position.y = 0.64;
       chest.castShadow = true;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10), skinMat);
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.056, 0.09, 8), skinMat);
+      neck.position.y = 1.09;
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.138, 12, 10), skinMat);
+      head.scale.set(0.95, 1.06, 1.0);
       head.position.y = 1.24;
       head.castShadow = true;
+
       const hair = new THREE.Mesh(
-        new THREE.SphereGeometry(0.15, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        new THREE.SphereGeometry(0.145, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
         hairMat
       );
-      hair.position.y = 1.25;
+      hair.position.set(0, 1.25, -0.015);
+      hair.rotation.x = -0.25;
 
-      const armGeo = new THREE.CylinderGeometry(0.04, 0.034, 0.36, 8);
-      armGeo.translate(0, -0.18, 0);
-      const leftArm = new THREE.Mesh(armGeo, skinMat);
-      leftArm.position.set(-0.21, 1.05, 0);
-      const rightArm = new THREE.Mesh(armGeo, skinMat);
-      rightArm.position.set(0.21, 1.05, 0);
+      const buildLimb = (x: number, y: number, rTop: number, rBot: number, len: number, sleeve: boolean): THREE.Group => {
+        const pivot = new THREE.Group();
+        pivot.position.set(x, y, 0);
+        if (sleeve) {
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(rTop * 1.25, 8, 8), shirtMat);
+          const s = new THREE.Mesh(new THREE.CylinderGeometry(rTop * 1.25, rTop * 1.15, 0.11, 8), shirtMat);
+          s.position.y = -0.05;
+          pivot.add(cap, s);
+        } else {
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(rTop * 1.25, 8, 8), shortsMat);
+          const s = new THREE.Mesh(new THREE.CylinderGeometry(rTop * 1.25, rTop * 1.15, 0.18, 8), shortsMat);
+          s.position.y = -0.08;
+          pivot.add(cap, s);
+        }
+        const bone = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 8), skinMat);
+        bone.position.y = -len * 0.5;
+        bone.castShadow = true;
+        pivot.add(bone);
+        return pivot;
+      };
 
-      const legGeo = new THREE.CylinderGeometry(0.052, 0.04, 0.48, 8);
-      legGeo.translate(0, -0.24, 0);
-      const leftLeg = new THREE.Mesh(legGeo, skinMat);
-      leftLeg.position.set(-0.09, 0.54, 0);
-      const rightLeg = new THREE.Mesh(legGeo, skinMat);
-      rightLeg.position.set(0.09, 0.54, 0);
+      const leftArm = buildLimb(-0.19, 1.01, 0.04, 0.032, 0.36, true);
+      const rightArm = buildLimb(0.19, 1.01, 0.04, 0.032, 0.36, true);
+      const leftLeg = buildLimb(-0.088, 0.58, 0.052, 0.038, 0.52, false);
+      const rightLeg = buildLimb(0.088, 0.58, 0.052, 0.038, 0.52, false);
 
-      g.add(hips, chest, head, hair, leftArm, rightArm, leftLeg, rightLeg);
+      g.add(hips, chest, neck, head, hair, leftArm, rightArm, leftLeg, rightLeg);
       const start = cfg.waypoints[0];
       g.position.set(start.x, getTerrainHeight(start.x, start.y), start.y);
       scene.add(g);
@@ -229,7 +259,7 @@ export class AmbientLife {
     const wingGeo = new THREE.PlaneGeometry(0.11, 0.08);
     const colors = [0xf6b93b, 0xf8e58c, 0xe57a3c];
 
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 12; i++) {
       const mat = new THREE.MeshBasicMaterial({ color: colors[i % colors.length], side: THREE.DoubleSide });
       const g = new THREE.Group();
       const wingL = new THREE.Mesh(wingGeo, mat);
@@ -239,7 +269,7 @@ export class AmbientLife {
       g.add(wingL, wingR);
       scene.add(g);
 
-      const anchor = i < 5
+      const anchor = i < 6
         ? new THREE.Vector3(-15 + (i % 3) * 2.2, 1.3, -15 + i * 1.4)
         : new THREE.Vector3(21 + (i % 4) * 3, 1.6, -11 + (i % 3) * 2.8);
 

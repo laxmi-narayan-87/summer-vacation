@@ -4,7 +4,7 @@ import { BVHCollider } from '../src/physics/BVHCollider';
 import { evaluateGilliStrike } from '../src/playables/GilliDandaPlayable';
 import { stepMarblePhysics } from '../src/playables/KanchePlayable';
 import { fbm2D, worleyCrack2D } from '../src/procedural/noise';
-import { getDustRoadMask, getTerrainHeight, getZoneName, WATER_LEVEL } from '../src/world/Terrain';
+import { getDustRoadMask, getPaddyFieldMask, getTerrainHeight, getZoneName, WATER_LEVEL } from '../src/world/Terrain';
 
 describe('Procedural noise & 90s Indian village terrain', () => {
   it('produces deterministic bounded fBm and Worley values', () => {
@@ -19,7 +19,7 @@ describe('Procedural noise & 90s Indian village terrain', () => {
     expect(c).toBeLessThanOrEqual(1);
   });
 
-  it('keeps Nana Aangan flat, Talab basin submerged, and resolves zone names', () => {
+  it('keeps Nana Aangan flat, Kalyani basin submerged, and resolves zone names', () => {
     const aanganY = getTerrainHeight(0, 5);
     const pondCenterY = getTerrainHeight(-26, -16);
 
@@ -29,7 +29,10 @@ describe('Procedural noise & 90s Indian village terrain', () => {
     expect(getZoneName(0, 6)).toBe("Nana's Aangan");
     expect(getZoneName(0, -25)).toBe('Bargad Chowk');
     expect(getZoneName(27, -10)).toBe('Aam ka Bagicha');
-    expect(getZoneName(-25, -16)).toBe('Talab Ghat');
+    expect(getZoneName(-25, -16)).toBe('Kalyani Ghat');
+    expect(getPaddyFieldMask(22.5, 16)).toBeGreaterThan(0.8);
+    expect(getPaddyFieldMask(0, 5)).toBeLessThan(0.05);
+    expect(getZoneName(22.5, 16)).toBe('Dhan ke Khet');
   });
 });
 

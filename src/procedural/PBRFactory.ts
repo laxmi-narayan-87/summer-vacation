@@ -10,6 +10,8 @@ export interface PBRSet {
 
 export interface PBRCatalog {
   earth: PBRSet;
+  lushGrass: PBRSet;
+  laterite: PBRSet;
   mudPlaster: PBRSet;
   khaprail: PBRSet;
   bark: PBRSet;
@@ -19,7 +21,10 @@ export interface PBRCatalog {
   foliageNeem: THREE.DataTexture;
   foliageMango: THREE.DataTexture;
   foliageBanyan: THREE.DataTexture;
+  foliageBanana: THREE.DataTexture;
+  foliagePalm: THREE.DataTexture;
   grassClump: THREE.DataTexture;
+  paddyClump: THREE.DataTexture;
   pondNormal: THREE.DataTexture;
   marbleMaps: THREE.DataTexture[];
   dispose(): void;
@@ -169,12 +174,11 @@ function buildPBRSet(
 
 function buildLeafCard(
   size: number,
-  species: 'neem' | 'mango' | 'banyan' | 'grass'
+  species: 'neem' | 'mango' | 'banyan' | 'grass' | 'paddy' | 'banana' | 'palm'
 ): THREE.DataTexture {
   const data = new Uint8Array(size * size * 4);
-  const rand = mulberry32(species.length * 911 + 17);
+  const rand = mulberry32(species.length * 911 + 41);
 
-  // Pre-generate leaf cluster blades/leaflets in normalized UV space
   interface LeafInstance {
     cx: number;
     cy: number;
@@ -184,28 +188,29 @@ function buildLeafCard(
     tint: number;
   }
   const leaves: LeafInstance[] = [];
-  if (species === 'grass') {
-    for (let i = 0; i < 24; i++) {
+  if (species === 'grass' || species === 'paddy') {
+    const count = species === 'paddy' ? 20 : 26;
+    for (let i = 0; i < count; i++) {
       leaves.push({
-        cx: 0.12 + (i / 23) * 0.76 + (rand() - 0.5) * 0.05,
-        cy: 0.03,
-        angle: Math.PI * 0.5 + (rand() - 0.5) * 0.52,
-        len: 0.44 + rand() * 0.48,
-        wid: 0.034 + rand() * 0.02,
+        cx: 0.1 + (i / (count - 1)) * 0.8 + (rand() - 0.5) * 0.04,
+        cy: 0.02,
+        angle: Math.PI * 0.5 + (rand() - 0.5) * (species === 'paddy' ? 0.28 : 0.52),
+        len: species === 'paddy' ? 0.65 + rand() * 0.3 : 0.48 + rand() * 0.45,
+        wid: species === 'paddy' ? 0.024 + rand() * 0.012 : 0.032 + rand() * 0.018,
         tint: rand()
       });
     }
-  } else {
-    const count = species === 'neem' ? 28 : species === 'mango' ? 14 : 11;
+  } else if (species !== 'banana' && species !== 'palm') {
+    const count = species === 'neem' ? 28 : species === 'mango' ? 16 : 13;
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.35;
-      const dist = 0.08 + rand() * 0.24;
+      const dist = 0.06 + rand() * 0.24;
       leaves.push({
         cx: 0.5 + Math.cos(a) * dist * 0.65,
         cy: 0.5 + Math.sin(a) * dist * 0.65,
         angle: a + (rand() - 0.5) * 0.4,
-        len: species === 'neem' ? 0.2 + rand() * 0.08 : species === 'mango' ? 0.32 + rand() * 0.1 : 0.28 + rand() * 0.1,
-        wid: species === 'neem' ? 0.055 : species === 'mango' ? 0.085 : 0.16,
+        len: species === 'neem' ? 0.21 + rand() * 0.09 : species === 'mango' ? 0.32 + rand() * 0.1 : 0.28 + rand() * 0.1,
+        wid: species === 'neem' ? 0.06 : species === 'mango' ? 0.09 : 0.16,
         tint: rand()
       });
     }
@@ -216,9 +221,49 @@ function buildLeafCard(
     for (let x = 0; x < size; x++) {
       const u = x / size;
       let alpha = 0;
-      let bestColor: RGB = species === 'grass' ? [124, 148, 66] : [64, 108, 46];
+      let bestColor: RGB = species === 'grass' || species === 'paddy'
+        ? [72, 138, 48]
+        : [54, 118, 46];
 
-      if (species === 'grass') {
+      if (species === 'banana') {
+        // Broad sweeping tropical banana leaf growing upward from v=0.04
+        const dy = v - 0.04;
+        if (dy >= 0 && dy <= 0.92) {
+          const t = dy / 0.92;
+          const halfW = 0.34 * Math.sin(Math.pow(t, 0.68) * Math.PI);
+          const dx = u - 0.5;
+          // Natural wind tear slits near leaf edges
+          const slit = (Math.abs(v - 0.48) < 0.015 || Math.abs(v - 0.72) < 0.014) && Math.abs(dx) > 0.11;
+          if (!slit && Math.abs(dx) < halfW) {
+            alpha = 255;
+            const rib = smoothstep(0.022, 0, Math.abs(dx));
+            const vein = Math.sin((dy * 24 - Math.abs(dx) * 14) * Math.PI) * 0.5 + 0.5;
+            const leafBase = mixRGB([52, 126, 38], [108, 168, 56], t * 0.65 + vein * 0.2);
+            bestColor = mixRGB(leafBase, [154, 190, 88], rib * 0.65);
+          }
+        }
+      } else if (species === 'palm') {
+        // Pinnate feathery coconut palm frond along central stem (u = 0.5, v = 0.02..0.98)
+        const dy = v - 0.02;
+        if (dy >= 0 && dy <= 0.96) {
+          const t = dy / 0.96;
+          const dx = Math.abs(u - 0.5);
+          // Central rachis
+          if (dx < 0.018 * (1 - t * 0.5)) {
+            alpha = 255;
+            bestColor = [96, 136, 48];
+          }
+          // Angled leaflets
+          const segFreq = 26;
+          const proj = v * segFreq - dx * 18;
+          const phase = proj - Math.floor(proj);
+          const maxReach = 0.44 * Math.sin(Math.pow(t, 0.75) * Math.PI);
+          if (dx >= 0.012 && dx <= maxReach && phase > 0.25 && phase < 0.78) {
+            alpha = 255;
+            bestColor = mixRGB([46, 114, 38], [102, 160, 58], dx / Math.max(0.05, maxReach));
+          }
+        }
+      } else if (species === 'grass' || species === 'paddy') {
         for (const lf of leaves) {
           const dx = u - lf.cx;
           const dy = v - lf.cy;
@@ -226,12 +271,13 @@ function buildLeafCard(
           const across = -dx * Math.sin(lf.angle) + dy * Math.cos(lf.angle);
           if (along >= 0 && along <= lf.len) {
             const t = along / lf.len;
-            const curveBend = t * t * 0.075 * (lf.cx < 0.5 ? -1 : 1);
-            const halfW = lf.wid * (1 - t * 0.9);
+            const curveBend = t * t * 0.065 * (lf.cx < 0.5 ? -1 : 1);
+            const halfW = lf.wid * (1 - t * 0.88);
             if (Math.abs(across - curveBend) < halfW) {
               alpha = 255;
-              const dry = mixRGB([96, 132, 52], [208, 176, 86], smoothstep(0.2, 0.95, t) * (0.35 + lf.tint * 0.65));
-              bestColor = dry;
+              const baseGreen: RGB = species === 'paddy' ? [44, 128, 44] : [54, 122, 42];
+              const tipGreen: RGB = species === 'paddy' ? [124, 178, 58] : [126, 172, 62];
+              bestColor = mixRGB(baseGreen, tipGreen, smoothstep(0.15, 0.95, t) * (0.4 + lf.tint * 0.6));
             }
           }
         }
@@ -252,17 +298,17 @@ function buildLeafCard(
               alpha = 255;
               const midrib = smoothstep(0.012, 0.0, Math.abs(across));
               const baseCol: RGB = species === 'neem'
-                ? [52, 98, 42]
+                ? [42, 108, 38]
                 : species === 'mango'
-                  ? [42, 88, 36]
-                  : [46, 94, 45];
+                  ? [36, 98, 34]
+                  : [38, 102, 40];
               const sunCol: RGB = species === 'neem'
-                ? [92, 138, 56]
+                ? [92, 152, 54]
                 : species === 'mango'
-                  ? [88, 128, 46]
-                  : [82, 125, 55];
-              const c = mixRGB(baseCol, sunCol, lf.tint * 0.7 + t * 0.3);
-              bestColor = mixRGB(c, [145, 168, 86], midrib * 0.55);
+                  ? [88, 146, 48]
+                  : [82, 142, 54];
+              const c = mixRGB(baseCol, sunCol, lf.tint * 0.65 + t * 0.35);
+              bestColor = mixRGB(c, [144, 178, 86], midrib * 0.55);
             }
           }
         }
@@ -315,44 +361,81 @@ export async function createProceduralPBRCatalog(
     await nextFrame();
   };
 
-  await step(0.08, 'Baking sun-baked kuchcha earth & mud cracks…');
-  const earth = buildPBRSet(384, 2.2, 22, 22, (u, v) => {
+  await step(0.08, 'Blending damp coastal laterite footpath…');
+  // Rich damp coastal red-ochre Konkan earth (zero parched desert cracks)
+  const earth = buildPBRSet(384, 1.7, 22, 22, (u, v) => {
     const n1 = fbm2D(u * 6, v * 6, 4, 101, 6);
     const grit = fbm2D(u * 24, v * 24, 3, 202, 24);
-    const crackDist = worleyCrack2D(u * 9, v * 9, 303, 9);
-    const crack = 1 - smoothstep(0.02, 0.085, crackDist);
-    let color = mixRGB([176, 134, 88], [148, 104, 65], n1);
-    color = mixRGB(color, [202, 166, 118], grit * 0.32);
-    color = mixRGB(color, [95, 65, 42], crack * 0.75);
-    const height = n1 * 0.55 + grit * 0.25 - crack * 0.42;
+    const pebble = smoothstep(0.68, 0.85, fbm2D(u * 18, v * 18, 2, 311, 18));
+    let color = mixRGB([164, 98, 62], [134, 76, 48], n1);
+    color = mixRGB(color, [186, 124, 82], grit * 0.35);
+    color = mixRGB(color, [118, 86, 68], pebble * 0.38);
+    const height = n1 * 0.45 + grit * 0.3 + pebble * 0.25;
     return {
       color,
       height,
-      rough: 0.84 + grit * 0.12,
-      ao: 1 - crack * 0.45
+      rough: 0.78 + grit * 0.14,
+      ao: 0.82 + n1 * 0.18
     };
   });
 
-  await step(0.22, 'Painting lime-washed mitti walls…');
-  const mudPlaster = buildPBRSet(384, 1.9, 2, 1, (u, v) => {
+  await step(0.18, 'Spreading lush emerald doob meadow…');
+  const lushGrass = buildPBRSet(384, 1.6, 24, 24, (u, v) => {
+    const patch = fbm2D(u * 5, v * 5, 4, 412, 5);
+    const blades = fbm2D(u * 28, v * 28, 3, 419, 28);
+    let color = mixRGB([52, 114, 40], [88, 152, 56], patch * 0.6 + blades * 0.4);
+    color = mixRGB(color, [68, 92, 42], smoothstep(0.74, 0.9, patch) * 0.22);
+    return {
+      color,
+      height: blades * 0.65 + patch * 0.35,
+      rough: 0.82 + blades * 0.12,
+      ao: 0.74 + blades * 0.26
+    };
+  });
+
+  await step(0.28, 'Quarrying porous red laterite stone…');
+  const laterite = buildPBRSet(384, 2.8, 3, 2, (u, v) => {
+    const cols = 3;
+    const rows = 4;
+    const rowIdx = Math.floor(v * rows);
+    const staggeredU = (u * cols + (rowIdx % 2) * 0.5) % 1;
+    const blockV = (v * rows) % 1;
+    const mortar =
+      staggeredU < 0.04 || staggeredU > 0.96 || blockV < 0.06 || blockV > 0.94 ? 1 : 0;
+    const pores = smoothstep(0.55, 0.78, fbm2D(u * 22, v * 22, 3, 523, 22));
+    const tone = fbm2D(u * 6, v * 6, 3, 541, 6);
+    const moss = smoothstep(0.68, 0.88, fbm2D(u * 9, v * 9, 3, 557, 9)) * (1 - smoothstep(0.1, 0.5, v));
+    let color = mixRGB([154, 66, 42], [116, 46, 30], tone * 0.7 + pores * 0.3);
+    color = mixRGB(color, [82, 36, 26], pores * 0.42);
+    color = mixRGB(color, [62, 108, 44], moss * 0.65);
+    color = mixRGB(color, [196, 182, 156], mortar * 0.72);
+    const height = (1 - mortar) * (0.6 - pores * 0.42 + tone * 0.2);
+    return {
+      color,
+      height,
+      rough: 0.88 - moss * 0.08,
+      ao: mortar ? 0.58 : 0.62 + (1 - pores) * 0.38
+    };
+  });
+
+  await step(0.38, 'Lime-washing Tharavadu walls & geru plinth…');
+  const mudPlaster = buildPBRSet(384, 1.8, 2, 1, (u, v) => {
     const wash = fbm2D(u * 5, v * 5, 4, 404, 5);
     const fine = fbm2D(u * 18, v * 18, 3, 505, 18);
-    // Lower edge (v near 0 with DataTexture flipY=false) shows warm mud-ochre splash band
-    const mudBand = 1 - smoothstep(0.08, 0.30, v + (wash - 0.5) * 0.14);
-    const flake = smoothstep(0.68, 0.74, fbm2D(u * 8, v * 8, 3, 606, 8));
-    let color = mixRGB([234, 222, 198], [212, 196, 166], wash * 0.7 + fine * 0.3);
-    color = mixRGB(color, [182, 130, 86], mudBand * 0.92);
-    color = mixRGB(color, [164, 122, 84], flake * 0.32 * (1 - mudBand));
-    const height = wash * 0.35 + fine * 0.25 - flake * 0.22;
+    // Warm red geru plinth border along lower wall edge (v near 0)
+    const geruBand = 1 - smoothstep(0.12, 0.28, v + (wash - 0.5) * 0.08);
+    let color = mixRGB([244, 236, 218], [226, 214, 190], wash * 0.65 + fine * 0.35);
+    color = mixRGB(color, [164, 68, 42], geruBand * 0.94);
+    const height = wash * 0.35 + fine * 0.25;
     return {
       color,
       height,
-      rough: 0.88 + fine * 0.1,
-      ao: 0.88 + (1 - mudBand) * 0.12 - flake * 0.15
+      rough: 0.84 + fine * 0.1,
+      ao: 0.9 + (1 - geruBand) * 0.1
     };
   });
 
-  await step(0.36, 'Firing terracotta khaprail roof tiles…');
+  await step(0.48, 'Firing Mangalore terracotta roof tiles…');
   const khaprail = buildPBRSet(384, 3.2, 6, 4, (u, v) => {
     const cols = 6;
     const rows = 4;
@@ -362,44 +445,42 @@ export async function createProceduralPBRCatalog(
     const arch = Math.sin(cu * Math.PI);
     const overlapShadow = smoothstep(0.0, 0.18, cv);
     const grit = fbm2D(u * 16, v * 16, 3, 707 + tileId, 16);
-    const soot = smoothstep(0.55, 0.82, fbm2D(u * 4, v * 4, 3, 808, 4));
-    let color = mixRGB([176, 82, 46], [136, 58, 30], grit * 0.65);
-    color = mixRGB(color, [92, 45, 28], soot * 0.38);
-    color = mixRGB([68, 34, 22], color, 0.35 + 0.65 * overlapShadow);
+    const moss = smoothstep(0.72, 0.86, fbm2D(u * 6, v * 6, 3, 809, 6));
+    let color = mixRGB([184, 74, 38], [138, 52, 26], grit * 0.65);
+    color = mixRGB(color, [66, 102, 44], moss * 0.32);
+    color = mixRGB([74, 32, 18], color, 0.38 + 0.62 * overlapShadow);
     const height = arch * 0.65 * (0.4 + 0.6 * cv) + grit * 0.12;
     return {
       color,
       height,
-      rough: 0.76 + grit * 0.18,
+      rough: 0.74 + grit * 0.18,
       ao: 0.42 + 0.58 * overlapShadow * (0.35 + 0.65 * arch)
     };
   });
 
-  await step(0.50, 'Carving banyan & mango bark…');
+  await step(0.58, 'Carving teakwood, banyan bark & charpai weave…');
   const bark = buildPBRSet(256, 2.8, 2, 3, (u, v) => {
     const ridge = fbm2D(u * 14, v * 3, 4, 909, 14);
     const fissure = worleyCrack2D(u * 10, v * 4, 1010, 10);
-    const lichen = smoothstep(0.68, 0.78, fbm2D(u * 8, v * 8, 3, 1111, 8));
-    let color = mixRGB([84, 62, 44], [52, 38, 26], 1 - ridge);
-    color = mixRGB(color, [118, 124, 82], lichen * 0.45);
-    const height = ridge * 0.7 + fissure * 0.3;
+    const moss = smoothstep(0.64, 0.78, fbm2D(u * 8, v * 8, 3, 1111, 8));
+    let color = mixRGB([86, 62, 42], [52, 38, 26], 1 - ridge);
+    color = mixRGB(color, [74, 118, 52], moss * 0.45);
     return {
       color,
-      height,
-      rough: 0.9 + (1 - ridge) * 0.08,
+      height: ridge * 0.7 + fissure * 0.3,
+      rough: 0.88,
       ao: 0.55 + 0.45 * smoothstep(0.05, 0.4, fissure)
     };
   });
 
-  await step(0.62, 'Weaving charpai ropes & sal timber…');
   const wood = buildPBRSet(256, 1.8, 1, 2, (u, v) => {
     const grain = Math.sin((u * 14 + fbm2D(u * 4, v * 4, 3, 1212, 4) * 2.2) * Math.PI * 2) * 0.5 + 0.5;
     const fine = fbm2D(u * 24, v * 6, 3, 1313, 24);
-    const color = mixRGB([112, 74, 42], [78, 49, 27], grain * 0.65 + fine * 0.35);
+    const color = mixRGB([112, 70, 38], [72, 42, 22], grain * 0.65 + fine * 0.35);
     return {
       color,
       height: grain * 0.5 + fine * 0.3,
-      rough: 0.72 + fine * 0.2,
+      rough: 0.68 + fine * 0.18,
       ao: 0.78 + grain * 0.22
     };
   });
@@ -409,37 +490,42 @@ export async function createProceduralPBRCatalog(
     const wy = Math.sin(v * Math.PI * 16);
     const weave = Math.max(Math.abs(wx), Math.abs(wy));
     const strand = fbm2D(u * 32, v * 32, 2, 1414, 32);
-    const color = mixRGB([134, 102, 62], [204, 168, 108], weave * 0.75 + strand * 0.25);
+    const color = mixRGB([142, 106, 64], [212, 174, 112], weave * 0.75 + strand * 0.25);
     return {
       color,
       height: weave * 0.75 + strand * 0.2,
-      rough: 0.92,
+      rough: 0.9,
       ao: 0.45 + 0.55 * weave
     };
   });
 
-  await step(0.74, 'Chiseling chabutra & talab sandstone…');
+  await step(0.68, 'Dressing mossy Kalyani ghat stone…');
   const stone = buildPBRSet(256, 2.2, 3, 3, (u, v) => {
     const crack = worleyCrack2D(u * 5, v * 5, 1515, 5);
     const mortar = 1 - smoothstep(0.015, 0.055, crack);
     const speck = fbm2D(u * 16, v * 16, 4, 1616, 16);
-    let color = mixRGB([164, 146, 122], [134, 118, 96], speck);
-    color = mixRGB(color, [96, 84, 70], mortar * 0.72);
+    const moss = smoothstep(0.65, 0.85, fbm2D(u * 7, v * 7, 3, 1699, 7));
+    let color = mixRGB([152, 136, 116], [122, 108, 92], speck);
+    color = mixRGB(color, [68, 108, 48], moss * 0.42);
+    color = mixRGB(color, [88, 78, 66], mortar * 0.7);
     return {
       color,
       height: speck * 0.45 - mortar * 0.4,
-      rough: 0.85 + speck * 0.1,
+      rough: 0.84,
       ao: 1 - mortar * 0.45
     };
   });
 
-  await step(0.86, 'Growing neem, mango & banyan foliage…');
+  await step(0.82, 'Growing coconut palms, banana groves & paddy stalks…');
   const foliageNeem = buildLeafCard(256, 'neem');
   const foliageMango = buildLeafCard(256, 'mango');
   const foliageBanyan = buildLeafCard(256, 'banyan');
+  const foliageBanana = buildLeafCard(256, 'banana');
+  const foliagePalm = buildLeafCard(256, 'palm');
   const grassClump = buildLeafCard(256, 'grass');
+  const paddyClump = buildLeafCard(256, 'paddy');
 
-  await step(0.94, 'Rippling talab water & glass kanche…');
+  await step(0.94, 'Rippling Kalyani pond & glass kanche…');
   const rippleHeight = new Float32Array(256 * 256);
   for (let y = 0; y < 256; y++) {
     const v = y / 256;
@@ -460,13 +546,18 @@ export async function createProceduralPBRCatalog(
     buildMarbleTexture(128, [146, 56, 168], [244, 226, 252], 51)
   ];
 
-  await step(1.0, 'Ready for the afternoon sun!');
+  await step(1.0, 'Ready for a lush Konkan afternoon!');
 
-  const allSets = [earth, mudPlaster, khaprail, bark, wood, charpai, stone];
-  const singleTex = [foliageNeem, foliageMango, foliageBanyan, grassClump, pondNormal, ...marbleMaps];
+  const allSets = [earth, lushGrass, laterite, mudPlaster, khaprail, bark, wood, charpai, stone];
+  const singleTex = [
+    foliageNeem, foliageMango, foliageBanyan, foliageBanana, foliagePalm,
+    grassClump, paddyClump, pondNormal, ...marbleMaps
+  ];
 
   return {
     earth,
+    lushGrass,
+    laterite,
     mudPlaster,
     khaprail,
     bark,
@@ -476,7 +567,10 @@ export async function createProceduralPBRCatalog(
     foliageNeem,
     foliageMango,
     foliageBanyan,
+    foliageBanana,
+    foliagePalm,
     grassClump,
+    paddyClump,
     pondNormal,
     marbleMaps,
     dispose() {

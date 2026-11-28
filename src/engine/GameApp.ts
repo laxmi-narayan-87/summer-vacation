@@ -85,6 +85,7 @@ export class GameApp {
       onToggleQuality: () => {
         const next = this.pipeline.getQuality() === 'high' ? 'balanced' : 'high';
         this.pipeline.setQuality(next);
+        this.world?.setGrassDensity(next === 'high');
         this.hud.setQuality(next);
         this.hud.showToast(`Graphics: ${next === 'high' ? 'High PBR + Bloom' : 'Balanced 60 FPS'}`, 1400);
       },
@@ -107,7 +108,7 @@ export class GameApp {
     this.hud.setLoadingProgress(0.94, 'Igniting golden 4:30 PM sunlight…');
     this.skyRig = createSkyAndLighting(this.scene, this.pipeline.renderer);
 
-    const terrainMesh = createTerrainMesh(this.pbr.earth);
+    const terrainMesh = createTerrainMesh(this.pbr);
     this.scene.add(terrainMesh);
 
     const snap = this.progression.getSnapshot();
